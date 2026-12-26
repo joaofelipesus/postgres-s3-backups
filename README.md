@@ -15,3 +15,11 @@ Backs up a Postgres 17 database to AWS S3 on a cron schedule.
 - `BACKUP_DATABASE_URL` - The connection string of the database to backup.
 
 - `BACKUP_CRON_SCHEDULE` - The cron schedule to run the backup on, in UTC. Example: `0 10 * * *`
+
+## Running a backup manually
+
+Inside the running container, run a backup immediately, regardless of the cron schedule:
+
+```bash
+npm run start_backup
+```

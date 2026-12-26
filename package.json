@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node dist/index.js",
+    "start_backup": "node dist/start_backup.js",
     "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
