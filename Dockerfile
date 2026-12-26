@@ -1,6 +1,4 @@
-ARG NODE_VERSION='20.11.1'
-
-FROM node:${NODE_VERSION}-alpine AS build
+FROM node:22-alpine3.25 AS build
 
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 ENV NPM_CONFIG_FUND=false
@@ -14,7 +12,9 @@ RUN npm ci && \
     npm run build && \
     npm prune --production
 
-FROM node:${NODE_VERSION}-alpine
+FROM node:22-alpine3.25
+
+ENV NODE_ENV=production
 
 WORKDIR /app
 
@@ -22,10 +22,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./
 
-ARG PG_VERSION='16'
+RUN apk add --update --no-cache postgresql17-client
 
-RUN apk add --update --no-cache postgresql${PG_VERSION}-client
-
-CMD pg_isready --dbname=$BACKUP_DATABASE_URL && \
+CMD pg_isready --dbname="$BACKUP_DATABASE_URL" && \
     pg_dump --version && \
     node dist/index.js

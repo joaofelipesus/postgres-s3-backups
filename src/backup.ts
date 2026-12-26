@@ -1,5 +1,5 @@
 import { exec, execSync } from "child_process";
-import { S3Client, S3ClientConfig, PutObjectCommandInput } from "@aws-sdk/client-s3";
+import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { createReadStream, unlink, statSync } from "fs";
 import { filesize } from "filesize";
@@ -7,49 +7,22 @@ import path from "path";
 import os from "os";
 
 import { env } from "./env.js";
-import { createMD5 } from "./util.js";
 
 const uploadToS3 = async ({ name, path }: { name: string, path: string }) => {
   console.log("Uploading backup to S3...");
 
-  const bucket = env.AWS_S3_BUCKET;
-
-  const clientOptions: S3ClientConfig = {
+  const client = new S3Client({
     region: env.AWS_S3_REGION,
-    forcePathStyle: env.AWS_S3_FORCE_PATH_STYLE
-  }
-
-  if (env.AWS_S3_ENDPOINT) {
-    console.log(`Using custom endpoint: ${env.AWS_S3_ENDPOINT}`);
-
-    clientOptions.endpoint = env.AWS_S3_ENDPOINT;
-  }
-
-  if (env.BUCKET_SUBFOLDER) {
-    name = env.BUCKET_SUBFOLDER + "/" + name;
-  }
-
-  let params: PutObjectCommandInput = {
-    Bucket: bucket,
-    Key: name,
-    Body: createReadStream(path),
-  }
-
-  if (env.SUPPORT_OBJECT_LOCK) {
-    console.log("MD5 hashing file...");
-
-    const md5Hash = await createMD5(path);
-
-    console.log("Done hashing file");
-
-    params.ContentMD5 = Buffer.from(md5Hash, 'hex').toString('base64');
-  }
-
-  const client = new S3Client(clientOptions);
+    endpoint: env.AWS_S3_ENDPOINT,
+  });
 
   await new Upload({
     client,
-    params: params
+    params: {
+      Bucket: env.AWS_S3_BUCKET,
+      Key: name,
+      Body: createReadStream(path),
+    },
   }).done();
 
   console.log("Backup uploaded to S3...");
@@ -59,7 +32,7 @@ const dumpToFile = async (filePath: string) => {
   console.log("Dumping DB to file...");
 
   await new Promise((resolve, reject) => {
-    exec(`pg_dump --dbname=${env.BACKUP_DATABASE_URL} --format=tar ${env.BACKUP_OPTIONS} | gzip > ${filePath}`, (error, stdout, stderr) => {
+    exec(`set -o pipefail; pg_dump --dbname="$BACKUP_DATABASE_URL" --format=tar | gzip > ${filePath}`, (error, stdout, stderr) => {
       if (error) {
         reject({ error: error, stderr: stderr.trimEnd() });
         return;
@@ -108,7 +81,7 @@ export const backup = async () => {
 
   const date = new Date().toISOString();
   const timestamp = date.replace(/[:.]+/g, '-');
-  const filename = `${env.BACKUP_FILE_PREFIX}-${timestamp}.tar.gz`;
+  const filename = `backup-${timestamp}.tar.gz`;
   const filepath = path.join(os.tmpdir(), filename);
 
   await dumpToFile(filepath);
