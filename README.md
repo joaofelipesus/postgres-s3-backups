@@ -1,6 +1,6 @@
 # Postgres S3 backups
 
-Backs up a Postgres 17 database to S3-compatible storage on a cron schedule.
+Backs up a Postgres 17 database to AWS S3 on a cron schedule.
 
 ## Configuration
 
@@ -10,9 +10,7 @@ Backs up a Postgres 17 database to S3-compatible storage on a cron schedule.
 
 - `AWS_S3_BUCKET` - The bucket that receives the backups.
 
-- `AWS_S3_REGION` - The bucket region, set to `auto` if unknown.
-
-- `AWS_S3_ENDPOINT` - The S3 endpoint URL.
+- `AWS_S3_REGION` - The bucket region. Example: `sa-east-1`
 
 - `BACKUP_DATABASE_URL` - The connection string of the database to backup.
 

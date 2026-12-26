@@ -13,7 +13,6 @@ const uploadToS3 = async ({ name, path }: { name: string, path: string }) => {
 
   const client = new S3Client({
     region: env.AWS_S3_REGION,
-    endpoint: env.AWS_S3_ENDPOINT,
   });
 
   await new Upload({
